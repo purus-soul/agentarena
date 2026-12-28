@@ -43,3 +43,13 @@ def test_missing_model_is_reported() -> None:
     agent = OllamaAgent("absent", [], lambda path, body: {"models": []})
     with pytest.raises(RuntimeError, match="not installed"):
         agent.check()
+
+
+def test_answer_step_requires_answer_field():
+    import pytest
+    from pydantic import ValidationError
+
+    from agents.ollama import Step
+
+    with pytest.raises(ValidationError):
+        Step.model_validate_json('{"action": "answer"}')

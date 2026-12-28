@@ -5,7 +5,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any, Literal
 
-from pydantic import ValidationError
+from pydantic import ValidationError, model_validator
 
 from agents.base import Agent
 from core.models import AgentResponse, StrictModel, TaskInput
@@ -27,6 +27,11 @@ class Step(StrictModel):
     tool: str = ""
     arguments: dict[str, Any] = {}
     answer: str | None = None
+    @model_validator(mode="after")
+    def _answer_is_explicit(self) -> "Step":
+        if self.action == "answer" and "answer" not in self.model_fields_set:
+            raise ValueError("an answer step needs an 'answer' field")
+        return self
 
 
 def http_json(path: str, body: dict[str, Any] | None) -> dict[str, Any]:
@@ -76,6 +81,7 @@ class OllamaAgent(Agent):
                 "messages": messages,
                 "format": Step.model_json_schema(),
                 "stream": False,
+		"think": False,
                 "options": {"temperature": 0, "seed": 0, "num_ctx": 8192},
             })["message"]["content"]
             messages.append({"role": "assistant", "content": reply})
