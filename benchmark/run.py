@@ -1,8 +1,10 @@
 """Command line entry point: python -m benchmark.run"""
 
+import argparse
 from pathlib import Path
 
 from agents.base import BaselineAgent
+from agents.ollama import OllamaAgent
 from agents.rules import RuleAgent, read_catalog
 from benchmark.evaluator import TaskResult
 from benchmark.loader import load_tasks
@@ -23,12 +25,19 @@ def rate(results: list[TaskResult], field: str) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", help="also run this local Ollama model")
+    model = parser.parse_args().model
     registry = ToolRegistry()
     registry.register(Calculator())
     registry.register(DocumentSearch(DATA / "documents"))
     registry.register(CsvAnalyzer(DATA / "datasets"))
     names = tuple(sorted(p.stem for p in (DATA / "datasets").glob("*.csv")))
     agents = [BaselineAgent(), RuleAgent(read_catalog(registry.session(), names))]
+    if model:
+        llm = OllamaAgent(model, registry.describe())
+        llm.check()
+        agents.append(llm)
     tasks = load_tasks(DATA / "tasks.json")
     store, task_hash = RunStore(DATABASE), hash_tasks(tasks)
 
