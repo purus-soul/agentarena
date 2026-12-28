@@ -50,11 +50,24 @@ def _mentions(text: str, name: str) -> bool:
     return re.search(rf"\b{re.escape(name.replace('_', ' '))}\b", text) is not None
 
 
+def read_catalog(
+    tools: ToolSession, datasets: tuple[str, ...]
+) -> dict[str, tuple[str, ...]]:
+    """Read column names once, in a setup session that no task is scored on."""
+    catalog = {}
+    for name in datasets:
+        record = tools.call("csv_analyzer", {"dataset": name, "operation": "describe"})
+        if not record.success:
+            raise ValueError(f"cannot describe dataset {name}: {record.error}")
+        catalog[name] = tuple(record.output["columns"])
+    return catalog
+
+
 class RuleAgent(Agent):
     name = "rules"
 
-    def __init__(self, datasets: tuple[str, ...]) -> None:
-        self._datasets = datasets
+    def __init__(self, catalog: dict[str, tuple[str, ...]]) -> None:
+        self._catalog = catalog  # dataset name -> column names
 
     def run(self, task: TaskInput, tools: ToolSession) -> AgentResponse:
         expression = to_expression(task.prompt)
@@ -64,22 +77,14 @@ class RuleAgent(Agent):
             return AgentResponse(answer=None if value is None else format_number(value))
 
         text = task.prompt.lower()
-        found = self._pick_dataset(text, tools)
+        found = self._pick_dataset(text)
         if found is not None:
             return AgentResponse(answer=self._analyze(text, *found, tools))
         return AgentResponse(answer=self._search(task.prompt, tools))
 
-    def _pick_dataset(
-        self, text: str, tools: ToolSession
-    ) -> tuple[str, list[str]] | None:
+    def _pick_dataset(self, text: str) -> tuple[str, tuple[str, ...]] | None:
         """A dataset is chosen only if its name, or two columns, are mentioned."""
-        for name in self._datasets:
-            record = tools.call(
-                "csv_analyzer", {"dataset": name, "operation": "describe"}
-            )
-            if not record.success:
-                continue
-            columns = record.output["columns"]
+        for name, columns in self._catalog.items():
             score = sum(_mentions(text, c) for c in columns)
             if re.search(rf"\b{name.rstrip('s')}s?\b", text):
                 score += 2
@@ -88,7 +93,7 @@ class RuleAgent(Agent):
         return None
 
     def _analyze(
-        self, text: str, dataset: str, columns: list[str], tools: ToolSession
+        self, text: str, dataset: str, columns: tuple[str, ...], tools: ToolSession
     ) -> str | None:
         if UNSUPPORTED.search(text):
             return None

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from agents.base import BaselineAgent
-from agents.rules import RuleAgent, to_expression
+from agents.rules import RuleAgent, read_catalog, to_expression
 from core.models import TaskInput
 from tools.calculator import Calculator
 from tools.csv_analyzer import CsvAnalyzer
@@ -23,7 +23,7 @@ def registry() -> ToolRegistry:
 
 
 def ask(registry: ToolRegistry, prompt: str) -> str | None:
-    agent = RuleAgent(("employees", "sales"))
+    agent = RuleAgent(read_catalog(registry.session(), ("employees", "sales")))
     return agent.run(TaskInput(prompt=prompt), registry.session()).answer
 
 
