@@ -1,0 +1,11 @@
+region,month,product,units,unit_price
+North,Jan,Router,12,50
+North,Feb,Router,18,50
+North,Jan,Sensor,40,8
+South,Jan,Router,9,50
+South,Feb,Sensor,55,8
+South,Feb,Router,15,50
+East,Jan,Sensor,30,8
+East,Feb,Router,6,50
+East,Feb,Sensor,25,8
+West,Jan,Router,21,50
