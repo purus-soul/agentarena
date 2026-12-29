@@ -29,6 +29,7 @@ For a local model, install Ollama, pull a model and add `--model <name>` to `ben
 |---|---|---|
 | baseline | 2/36 | 6/36 |
 | rules | 21/36 | 23/36 |
+| ollama:qwen3.5:4b | 11/36 | 16/36 |
 
 ## Limitations
 
@@ -36,3 +37,5 @@ For a local model, install Ollama, pull a model and add `--model <name>` to `ben
 - The corpus is tiny and clean.
 - Keyword grading can pass an answer that copies a whole passage.
 - Tool traces are not saved, and there is no overall time limit per task.
+- The model result is one run of qwen3.5:4b (Ollama 0.40.26); run-to-run variation is unmeasured.
+- The model passed fewer tasks than the keyword rules and none of the multi-step tasks.
