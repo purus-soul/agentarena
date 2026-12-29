@@ -53,13 +53,3 @@ def test_answer_step_requires_answer_field():
 
     with pytest.raises(ValidationError):
         Step.model_validate_json('{"action": "answer"}')
-
-
-def test_answer_step_requires_answer_field():
-    import pytest
-    from pydantic import ValidationError
-
-    from agents.ollama import Step
-
-    with pytest.raises(ValidationError):
-        Step.model_validate_json('{"action": "answer"}')
