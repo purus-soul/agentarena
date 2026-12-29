@@ -1,0 +1,6 @@
+{"run":"29 Dec 2026","perCategory":6,
+"categories":["math","retrieval","data_analysis","tool_selection","multi_step","error_handling"],
+"agents":[
+{"name":"Keyword rules","note":"Fixed routing, no model","passed":21,"answers":23,"heldOut":4,"by":[6,4,3,4,0,4]},
+{"name":"qwen3.5:4b","note":"Local model on Ollama 0.40.26","passed":11,"answers":16,"heldOut":2,"by":[4,1,1,2,0,3]},
+{"name":"Baseline","note":"Always declines","passed":2,"answers":6,"heldOut":0,"by":[0,0,0,0,0,2]}]}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentArena: benchmark results</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f8fb;--ink:#14213d;--muted:#55607a;--form:#b4235a;--rule:#e7c3d1;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--paper:#101624;--ink:#e8ecf6;--muted:#a3adc4;--form:#f27aa6;--rule:#4a2b3d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 Archivo,system-ui,sans-serif}
+main{max-width:56rem;margin:auto;padding:3rem 1.25rem}
+h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1.05;font-stretch:78%;font-weight:800;margin:0 0 1rem;max-width:18ch}
+h2{font-size:1.3rem;margin:3rem 0 .75rem}
+p,li{max-width:65ch}a{color:var(--form)}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--form);padding:.35rem .9rem;cursor:pointer}
+button[aria-pressed=true]{background:var(--form);color:var(--paper)}
+:focus-visible{outline:3px solid var(--form);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:34rem}
+th,td{text-align:left;padding:.7rem .5rem;border-bottom:1px solid var(--rule);vertical-align:middle}
+thead th{border-bottom:2px solid var(--form)}
+thead small{display:block;font-weight:400;color:var(--muted)}
+.dots{display:flex;gap:4px}
+.dots i{width:.85rem;height:.85rem;border-radius:50%;border:1.5px solid var(--form)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>A local 4B model passed 11 of 36 tasks. Keyword rules passed 21.</h1>
+<p>AgentArena gives each agent the same tasks and tools, then grades answers and tool use with fixed rules.</p>
+<h2>Score sheet</h2>
+<p><button data-v="passed" aria-pressed="true">All tasks</button> <button data-v="heldOut" aria-pressed="false">Held-out tasks</button></p>
+<div class="scroll"><table id="sheet"></table></div>
+<p class="muted" id="caption" aria-live="polite"></p>
+<h2>How a task is passed</h2>
+<p>The answer must be correct, the required tools must succeed, and no tool outside the task’s policy may be tried. A crash never counts as a correct “I don’t know”.</p>
+<h2>What these numbers don’t show</h2>
+<ul>
+<li>The tasks and the rule agent share an author, so the rules score is optimistic and held-out tasks are not a blind test.</li>
+<li>The model result comes from a single run.</li>
+<li>Keyword grading can pass an answer that copies a whole passage.</li>
+</ul>
+<h2>Run it yourself</h2>
+<p><a href="https://github.com/purus-soul/agentarena">Get the code on GitHub</a>. The benchmark runs on your own machine.</p>
+</main>
+<script>
+const sheet=document.getElementById('sheet'),caption=document.getElementById('caption');
+function el(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent.append(n);return n}
+function draw(d,view){
+  sheet.replaceChildren();
+  const held=view==='heldOut';
+  const head=el('tr',null,el('thead',null,sheet));
+  el('th',held?'Agent':'Category',head);
+  d.agents.forEach(a=>el('small',a.note,el('th',a.name,head)));
+  const body=el('tbody',null,sheet);
+  const row=(label,values,size)=>{
+    const tr=el('tr',null,body);el('th',label,tr);
+    values.forEach(v=>{
+      const dots=el('span',null,el('td',null,tr));
+      dots.className='dots';dots.setAttribute('role','img');dots.setAttribute('aria-label',v+' of '+size);
+      for(let i=0;i<size;i++){const dot=el('i',null,dots);if(i<v)dot.className='on'}
+    });
+  };
+  if(held) row('Held out',d.agents.map(a=>a.heldOut),d.categories.length);
+  else d.categories.forEach((c,i)=>row(c.replace('_',' '),d.agents.map(a=>a.by[i]),d.perCategory));
+  const total=el('tr',null,body);el('th','Passed',total);
+  d.agents.forEach(a=>el('td',a[view]+' of '+(held?d.categories.length:36),total));
+  caption.textContent='Filled circles count passed tasks; their order does not identify which task. Run on '+d.run+'.';
+}
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  draw(d,'passed');
+  document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    draw(d,b.dataset.v);
+  });
+}).catch(()=>{caption.textContent='Results could not load. Reload the page to try again.'});
+</script>
+</body>
+</html>
